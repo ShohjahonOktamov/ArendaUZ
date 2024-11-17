@@ -153,6 +153,7 @@ DATABASES: dict[str, dict[str, str | int]] = {
         "PASSWORD": config(option="DB_PASSWORD", default="", cast=str),
         "HOST": config(option="DB_HOST", default="", cast=str),
         "PORT": config(option="DB_PORT", default=5432, cast=int),
+        'CONN_MAX_AGE': 600
     }
 }
 
