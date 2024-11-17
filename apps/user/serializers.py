@@ -1,17 +1,12 @@
-from random import randint
 from secrets import token_urlsafe
 from typing import Type
-from uuid import uuid4
 
-from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
-from django.utils import timezone
 from drf_spectacular.openapi import OpenApiExample
 from drf_spectacular.utils import extend_schema_serializer
 from phonenumber_field.serializerfields import PhoneNumberField
 from rest_framework.serializers import Serializer, ModelSerializer, BooleanField, CharField, ListField, ChoiceField, \
     ValidationError
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import CustomUser
 
@@ -218,13 +213,7 @@ class VerifyCodeRequestSerializer(Serializer):
                 code="invalid_otp_code_format"
             )
 
-        return data
-
-
-example_token: RefreshToken = RefreshToken()
-example_token["user_id"] = randint(a=0, b=9223372036854775807)
-example_token["jti"] = str(uuid4())
-example_token["exp"] = timezone.now() + settings.SIMPLE_JWT.get("REFRESH_TOKEN_LIFETIME")
+        return data | otp_secret
 
 
 @extend_schema_serializer(
