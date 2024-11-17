@@ -183,7 +183,7 @@ class VerifyView(GenericAPIView):
         tokens: dict[str, str] = UserService.create_tokens(user=user)
 
         return Response(
-            data=tokens,
+            data=tokens | user.id,
             status=HTTP_200_OK
         )
 
