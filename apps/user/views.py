@@ -138,7 +138,6 @@ class VerifyView(GenericAPIView):
         redis_conn: "Redis" = OTPService.get_redis_client()
 
         phone_number: str = data["phone_number"]
-        password: str | None = data["password"]
         otp_code: str = data["otp_code"]
 
         otp_secret: bytes | None = redis_conn.get(f"{phone_number}:otp_secret")
@@ -178,7 +177,7 @@ class VerifyView(GenericAPIView):
         try:
             user: CustomUser = CustomUser.objects.get(phone_number=phone_number)
         except CustomUser.DoesNotExist:
-            user: CustomUser = CustomUser.objects.create_user(phone_number=phone_number, password=password)
+            user: CustomUser = CustomUser.objects.create_user(phone_number=phone_number)
 
         tokens: dict[str, str] = UserService.create_tokens(user=user)
 
