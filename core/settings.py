@@ -11,9 +11,12 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 import os
 import sys
-from pathlib import Path
 from datetime import timedelta
+from pathlib import Path
+
 from decouple import config
+
+VERCEL: bool = config(option="VERCEL", default=True, cast=bool)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -45,7 +48,6 @@ REST_FRAMEWORK = {
     # 'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
     'DATETIME_FORMAT': '%Y-%m-%d %H:%M:%S',
 }
-
 
 # JWT
 
@@ -79,7 +81,6 @@ SIMPLE_JWT: dict[str, timedelta | bool | str | None | tuple[str]] = {
     "SLIDING_TOKEN_LIFETIME": timedelta(minutes=60),
     "SLIDING_TOKEN_REFRESH_LIFETIME": timedelta(days=10),
 }
-
 
 # Application definition
 
@@ -134,8 +135,10 @@ TEMPLATES = [
     },
 ]
 
-# WSGI_APPLICATION = 'core.wsgi.application'
-WSGI_APPLICATION = 'core.wsgi.app'
+if VERCEL:
+    WSGI_APPLICATION = 'core.wsgi.app'
+else:
+    WSGI_APPLICATION = 'core.wsgi.application'
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
@@ -146,10 +149,10 @@ DATABASES: dict[str, dict[str, str | int]] = {
     'default': {
         "ENGINE": config(option="DB_ENGINE", default="django.db.backends.sqlite3", cast=str),
         "NAME": config(option="DB_NAME", default="db.sqlite3", cast=str),
-        "USER": config("DB_USER", default="", cast=str),
-        "PASSWORD": config("DB_PASSWORD", default="", cast=str),
-        "HOST": config("DB_HOST", default="", cast=str),
-        "PORT": config("DB_PORT", default=5432, cast=int),
+        "USER": config(option="DB_USER", default="", cast=str),
+        "PASSWORD": config(option="DB_PASSWORD", default="", cast=str),
+        "HOST": config(option="DB_HOST", default="", cast=str),
+        "PORT": config(option="DB_PORT", default=5432, cast=int),
     }
 }
 

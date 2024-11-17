@@ -213,7 +213,7 @@ class VerifyCodeRequestSerializer(Serializer):
                 code="invalid_otp_code_format"
             )
 
-        return data | otp_secret
+        return data | {"otp_secret": otp_secret}
 
 
 @extend_schema_serializer(
