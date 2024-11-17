@@ -3,7 +3,7 @@ django-redis
 djangorestframework
 djangorestframework-simplejwt
 drf-spectacular
-"django-phonenumber-field[phonenumbers]"
+django-phonenumber-field[phonenumbers]
 psycopg2-binary
 python-decouple
 Pillow
