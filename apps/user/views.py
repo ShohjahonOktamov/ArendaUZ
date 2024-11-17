@@ -174,15 +174,19 @@ class VerifyView(GenericAPIView):
         redis_conn.delete(f"{phone_number}:otp")
         redis_conn.delete(f"{phone_number}:otp_secret")
 
+        return_data: dict = {}
+
         try:
             user: CustomUser = CustomUser.objects.get(phone_number=phone_number)
         except CustomUser.DoesNotExist:
             user: CustomUser = CustomUser.objects.create_user(phone_number=phone_number)
 
+        return_data.update({"user_id": user.id, "is_complete": user.is_complete})
+
         tokens: dict[str, str] = UserService.create_tokens(user=user)
 
         return Response(
-            data=tokens | user.id,
+            data=tokens | return_data,
             status=HTTP_200_OK
         )
 
