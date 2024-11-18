@@ -5,7 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from drf_spectacular.openapi import OpenApiExample
 from drf_spectacular.utils import extend_schema_serializer
 from phonenumber_field.serializerfields import PhoneNumberField
-from rest_framework.serializers import Serializer, ModelSerializer, BooleanField, CharField, ListField, ChoiceField, \
+from rest_framework.serializers import Serializer, ModelSerializer, BooleanField, CharField, ListField, JSONField, \
+    ChoiceField, \
     ValidationError
 
 from .models import CustomUser
@@ -164,8 +165,7 @@ class VerifyCodeRequestSerializer(Serializer):
 
         if otp_secret is None:
             raise ValidationError(
-                detail=
-                {
+                detail={
                     "otp_secret":
                         ["This field is required."]
                 },
@@ -173,8 +173,7 @@ class VerifyCodeRequestSerializer(Serializer):
 
         if otp_secret == "" or otp_secret.isspace():
             raise ValidationError(
-                detail=
-                {
+                detail={
                     "otp_secret":
                         ["This field may not be blank."]
                 },
@@ -185,8 +184,7 @@ class VerifyCodeRequestSerializer(Serializer):
         # if the otp_code is not provided
         if otp_code is None:
             raise ValidationError(
-                detail=
-                {
+                detail={
                     "otp_code":
                         ["This field is required."]
                 },
@@ -195,8 +193,7 @@ class VerifyCodeRequestSerializer(Serializer):
         # if the otp_code field is empty
         if otp_code == "" or otp_code.isspace():
             raise ValidationError(
-                detail=
-                {
+                detail={
                     "otp_code":
                         ["This field may not be blank."]
                 },
@@ -205,8 +202,7 @@ class VerifyCodeRequestSerializer(Serializer):
         # if the length of the otp_code is not equal to 6 or if it does not fully consist of digits
         if len(otp_code) != 6 or not otp_code.isdigit():
             raise ValidationError(
-                detail=
-                {
+                detail={
                     "otp_code":
                         ["Enter a valid otp code."]
                 },
@@ -221,8 +217,20 @@ class VerifyCodeRequestSerializer(Serializer):
         OpenApiExample(
             name="Example",
             value={
-                "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzMxNzgyMDc4LCJpYXQiOjE3MzE3Nzg0NzgsImp0aSI6IjQzMDZkMDdhNGY5NzQ3Y2M5YmYzMDc0YThiZTE1MzVjIiwidXNlcl9pZCI6MzQyMjMyMjc3MDc4Mjc1ODczM30.V9zEYkYPXwxFLQogK1BG1udaA8iZ9QUKVMkXZtQDKE0",
-                "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTczMjY0MjQ3OCwiaWF0IjoxNzMxNzc4NDc4LCJqdGkiOiJlODk2NDcwMy0yNjU4LTRlMjMtOTMxMy0zMzlmY2I4OWUzMjYiLCJ1c2VyX2lkIjozNDIyMzIyNzcwNzgyNzU4NzMzfQ.JAUItAONOswUqlSJpKIueC04yZGSJLi449lGJyWFTiQ"
+                "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e\
+                          yJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjo\
+                          xNzMxNzgyMDc4LCJpYXQiOjE3MzE3Nzg0NzgsI\
+                          mp0aSI6IjQzMDZkMDdhNGY5NzQ3Y2M5YmYzMDc\
+                          0YThiZTE1MzVjIiwidXNlcl9pZCI6MzQyMjMyM\
+                          jc3MDc4Mjc1ODczM30.V9zEYkYPXwxFLQogK1B\
+                          G1udaA8iZ9QUKVMkXZtQDKE0",
+                "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9. \
+                           eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4c \
+                           CI6MTczMjY0MjQ3OCwiaWF0IjoxNzMxNzc4ND \
+                           c4LCJqdGkiOiJlODk2NDcwMy0yNjU4LTRlMjM \
+                           tOTMxMy0zMzlmY2I4OWUzMjYiLCJ1c2VyX2lk \
+                           IjozNDIyMzIyNzcwNzgyNzU4NzMzfQ.JAUItA \
+                           ONOswUqlSJpKIueC04yZGSJLi449lGJyWFTiQ"
             }, response_only=True
         )
     ]
@@ -321,3 +329,27 @@ class CompleteUserSerializer(ModelSerializer):
     password = CharField(max_length=128,
                          required=False, allow_null=True, allow_blank=False, default=None,
                          validators=[validate_password])
+
+
+class CompleteUserUnauthorizedSerializer(Serializer):
+    detail = CharField(read_only=True)
+    code = CharField(read_only=True)
+    messages = ListField(read_only=True, max_length=1, child=JSONField(read_only=True, default={
+        "detail": "Given token not valid for any token type",
+        "code": "token_not_valid",
+        "messages": [
+            {
+                "token_class": "AccessToken",
+                "token_type": "access",
+                "message": "Token is invalid or expired"
+            }
+        ]
+    }))
+
+
+class UserMeSerializer(ModelSerializer):
+    class Meta:
+        model: Type[CustomUser] = CustomUser
+        fields: tuple[
+            str] = "id", "first_name", "last_name", "phone_number", \
+            "tg_username", "address", "avatar", "created_at", "updated_at"

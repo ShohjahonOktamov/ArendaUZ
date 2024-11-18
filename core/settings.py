@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/5.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
+
 import os
 import sys
 from datetime import timedelta
@@ -27,7 +28,7 @@ sys.path.append(os.path.join(BASE_DIR, "apps"))
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-b(t80m+t$)=m)ck(aa4kh5qkt(kp+_qxa*9p-!d16x$9yc_c@9'
+SECRET_KEY = "django-insecure-b(t80m+t$)=m)ck(aa4kh5qkt(kp+_qxa*9p-!d16x$9yc_c@9"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG: bool = config(option="DEBUG", default=False, cast=bool)
@@ -39,15 +40,16 @@ else:
 
 # Rest Framework
 
-
 REST_FRAMEWORK = {
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+    "DEFAULT_AUTHENTICATION_CLASSES": ["user.backends.CustomJWTAuthentication"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.AllowAny",
     ],
     # 'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
-    'DATETIME_FORMAT': '%Y-%m-%d %H:%M:%S',
+    "DATETIME_FORMAT": "%Y-%m-%d %H:%M:%S",
 }
+
 
 # JWT
 
@@ -56,7 +58,6 @@ SIMPLE_JWT: dict[str, timedelta | bool | str | None | tuple[str]] = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=10),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": True,
-
     "ALGORITHM": "HS256",
     "SIGNING_KEY": SECRET_KEY,
     "VERIFYING_KEY": None,
@@ -65,95 +66,100 @@ SIMPLE_JWT: dict[str, timedelta | bool | str | None | tuple[str]] = {
     "JSON_ENCODER": None,
     "JWK_URL": None,
     "LEEWAY": 0,
-
     "AUTH_HEADER_TYPES": ("Bearer",),
     "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
     "USER_ID_FIELD": "id",
     "USER_ID_CLAIM": "user_id",
     "USER_AUTHENTICATION_RULE": "rest_framework_simplejwt.authentication.default_user_authentication_rule",
-
     "AUTH_TOKEN_CLASSES": ("rest_framework_simplejwt.tokens.AccessToken",),
     "TOKEN_TYPE_CLAIM": "token_type",
-
     "JTI_CLAIM": "jti",
-
     "SLIDING_TOKEN_REFRESH_EXP_CLAIM": "refresh_exp",
     "SLIDING_TOKEN_LIFETIME": timedelta(minutes=60),
     "SLIDING_TOKEN_REFRESH_LIFETIME": timedelta(days=10),
 }
 
+# DRF Spectacular
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "ArendaUZ API",
+    "DESCRIPTION": "API documentation for ArendaUz Backend",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
+
 # Application definition
 
 DJANGO_APPS: list[str] = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles'
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
 ]
 
 EXTERNAL_APPS: list[str] = [
     "rest_framework",
     "rest_framework_simplejwt",
     "drf_spectacular",
-    "django_redis"
+    "django_redis",
 ]
 
-LOCAL_APPS: list[str] = [
-    "user.apps.UserConfig"
-]
+LOCAL_APPS: list[str] = ["user.apps.UserConfig"]
 
 INSTALLED_APPS: list[str] = DJANGO_APPS + EXTERNAL_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'core.urls'
+ROOT_URLCONF = "core.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
 if VERCEL:
-    WSGI_APPLICATION = 'core.wsgi.app'
+    WSGI_APPLICATION = "core.wsgi.app"
 else:
-    WSGI_APPLICATION = 'core.wsgi.application'
+    WSGI_APPLICATION = "core.wsgi.application"
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
 DATABASES: dict[str, dict[str, str | int]] = {
-    'default': {
-        "ENGINE": config(option="DB_ENGINE", default="django.db.backends.sqlite3", cast=str),
+    "default": {
+        "ENGINE": config(
+            option="DB_ENGINE", default="django.db.backends.sqlite3", cast=str
+        ),
         "NAME": config(option="DB_NAME", default="db.sqlite3", cast=str),
         "USER": config(option="DB_USER", default="", cast=str),
         "PASSWORD": config(option="DB_PASSWORD", default="", cast=str),
         "HOST": config(option="DB_HOST", default="", cast=str),
         "PORT": config(option="DB_PORT", default=5432, cast=int),
-        'CONN_MAX_AGE': 600
+        "CONN_MAX_AGE": 600,
     }
 }
 
@@ -162,23 +168,23 @@ DATABASES: dict[str, dict[str, str | int]] = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
 TIME_ZONE = "Asia/Tashkent"
 
@@ -189,9 +195,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATICFILES_DIRS = [
-    BASE_DIR / "static"
-]
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 STATIC_URL = "static/"
 
@@ -206,7 +210,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Redis
 
@@ -215,15 +219,15 @@ REDIS_PORT: str = config("REDIS_PORT", default=6379, cast=int)
 REDIS_DB: str = config("REDIS_DB", default=0, cast=int)
 
 # REDIS_URL: str = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
-REDIS_URL: str = "redis://default:jLuDydo0E60SkKLiDbkiceFqtyfuGCHd@redis-12839.c1.ap-southeast-1-1.ec2.redns.redis-cloud.com:12839"
+REDIS_URL: str = (
+    "redis://default:jLuDydo0E60SkKLiDbkiceFqtyfuGCHd@redis-12839.c1.ap-southeast-1-1.ec2.redns.redis-cloud.com:12839"
+)
 
 CACHES: dict[str, dict[str, str | dict[str, str]]] = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": REDIS_URL,
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient"
-        }
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
     }
 }
 

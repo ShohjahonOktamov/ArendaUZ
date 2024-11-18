@@ -1,19 +1,33 @@
 from typing import TYPE_CHECKING
 from typing import Type
 
-from django.views.decorators.csrf import csrf_exempt
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
+from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import extend_schema
-from rest_framework.generics import GenericAPIView, UpdateAPIView
-from rest_framework.permissions import AllowAny
+from rest_framework.generics import GenericAPIView, RetrieveAPIView, UpdateAPIView
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
-from rest_framework.status import HTTP_200_OK, HTTP_400_BAD_REQUEST, HTTP_500_INTERNAL_SERVER_ERROR
+from rest_framework.status import (
+    HTTP_200_OK,
+    HTTP_400_BAD_REQUEST,
+    HTTP_500_INTERNAL_SERVER_ERROR,
+)
 
+from .backends import CustomJWTAuthentication
 from .exceptions import OTPException
 from .models import CustomUser
-from .serializers import AuthRequestSerializer, AuthResponseOKSerializer, AuthResponseBadRequestSerializer, \
-    AuthResponseInternalServerErrorSerializer, VerifyCodeRequestSerializer, VerifyCodeOKResponseSerializer, \
-    VerifyCodeBadRequestResponseSerializer, CompleteUserSerializer
+from .serializers import (
+    AuthRequestSerializer,
+    AuthResponseOKSerializer,
+    AuthResponseBadRequestSerializer,
+    AuthResponseInternalServerErrorSerializer,
+    VerifyCodeRequestSerializer,
+    VerifyCodeOKResponseSerializer,
+    VerifyCodeBadRequestResponseSerializer,
+    CompleteUserSerializer,
+    UserMeSerializer
+)
 from .services import OTPService, UserService
 from .utils import send_sms
 
@@ -23,18 +37,33 @@ if TYPE_CHECKING:
     from django.db.models import QuerySet
 
 
+class MyAuthenticationScheme(OpenApiAuthenticationExtension):
+    target_class: Type[CustomJWTAuthentication] = CustomJWTAuthentication
+    name: str = "JWTAuthentication"
+
+    def get_security_definition(self, auto_schema: AutoSchema) -> dict[str, str]:
+        return {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": "Value should be formatted as: `Bearer <access_token>`",
+        }
+
+
 # Create your views here.
+
 
 class AuthView(GenericAPIView):
     serializer_class: Type[AuthRequestSerializer] = AuthRequestSerializer
+    permission_classes: tuple[Type[AllowAny]] = (AllowAny,)
 
     @extend_schema(
         request=AuthRequestSerializer,
         responses={
             HTTP_200_OK: AuthResponseOKSerializer,
             HTTP_400_BAD_REQUEST: AuthResponseBadRequestSerializer,
-            HTTP_500_INTERNAL_SERVER_ERROR: AuthResponseInternalServerErrorSerializer
-        }
+            HTTP_500_INTERNAL_SERVER_ERROR: AuthResponseInternalServerErrorSerializer,
+        },
     )
     def post(self, request: "Request", *args, **kwargs) -> Response:
         serializer: AuthRequestSerializer = self.get_serializer(data=request.data)
@@ -45,26 +74,31 @@ class AuthView(GenericAPIView):
             user: CustomUser = CustomUser.objects.get(phone_number=phone_number)
             if user.has_usable_password():
                 # sign in sms login with password
-                return Response(data={
-                    "exists": True,
-                    "sms_sent": False,
-                    "login_with_password": True
-                }, status=HTTP_200_OK)
-
-            try:
-                otp_code, otp_secret = OTPService.generate_otp(phone_number=phone_number)
-
-                send_sms(phone_number=phone_number, otp_code=otp_code)
-            except OTPException:
-                otp_secret: str = OTPService.get_redis_client().get(f"{phone_number}:otp_secret").decode()
-
-                # sign in sms already sent
                 return Response(
                     data={
                         "exists": True,
                         "sms_sent": False,
-                        "otp_secret": otp_secret
-                    }
+                        "login_with_password": True,
+                    },
+                    status=HTTP_200_OK,
+                )
+
+            try:
+                otp_code, otp_secret = OTPService.generate_otp(
+                    phone_number=phone_number
+                )
+
+                send_sms(phone_number=phone_number, otp_code=otp_code)
+            except OTPException:
+                otp_secret: str = (
+                    OTPService.get_redis_client()
+                    .get(f"{phone_number}:otp_secret")
+                    .decode()
+                )
+
+                # sign in sms already sent
+                return Response(
+                    data={"exists": True, "sms_sent": False, "otp_secret": otp_secret}
                 )
             except:
                 # sign in failed to send sms
@@ -72,32 +106,38 @@ class AuthView(GenericAPIView):
                     data={
                         "exists": True,
                         "sms_sent": False,
-                        "detail": "Failed to send otp code."
-                    }, status=HTTP_500_INTERNAL_SERVER_ERROR
+                        "detail": "Failed to send otp code.",
+                    },
+                    status=HTTP_500_INTERNAL_SERVER_ERROR,
                 )
             # sign in sms sent
-            return Response(data={
-                "exists": True,
-                "sms_sent": True,
-                "login_with_password": False,
-                "otp_secret": otp_secret
-            }, status=HTTP_200_OK)
+            return Response(
+                data={
+                    "exists": True,
+                    "sms_sent": True,
+                    "login_with_password": False,
+                    "otp_secret": otp_secret,
+                },
+                status=HTTP_200_OK,
+            )
 
         except CustomUser.DoesNotExist:
             try:
-                otp_code, otp_secret = OTPService.generate_otp(phone_number=phone_number)
+                otp_code, otp_secret = OTPService.generate_otp(
+                    phone_number=phone_number
+                )
 
                 send_sms(phone_number=phone_number, otp_code=otp_code)
             except OTPException:
-                otp_secret: str = OTPService.get_redis_client().get(f"{phone_number}:otp_secret").decode()
+                otp_secret: str = (
+                    OTPService.get_redis_client()
+                    .get(f"{phone_number}:otp_secret")
+                    .decode()
+                )
 
                 # sign up sms already sent
                 return Response(
-                    data={
-                        "exists": False,
-                        "sms_sent": False,
-                        "otp_secret": otp_secret
-                    }
+                    data={"exists": False, "sms_sent": False, "otp_secret": otp_secret}
                 )
             except Exception as e:
                 print(e)
@@ -106,30 +146,32 @@ class AuthView(GenericAPIView):
                     data={
                         "exists": False,
                         "sms_sent": False,
-                        "detail": "Failed to send otp code."
-                    }, status=HTTP_500_INTERNAL_SERVER_ERROR
+                        "detail": "Failed to send otp code.",
+                    },
+                    status=HTTP_500_INTERNAL_SERVER_ERROR,
                 )
             # sign up sms sent
-            return Response(data={
-                "exists": False,
-                "sms_sent": True,
-                "otp_secret": otp_secret
-            }, status=HTTP_200_OK)
+            return Response(
+                data={"exists": False, "sms_sent": True, "otp_secret": otp_secret},
+                status=HTTP_200_OK,
+            )
 
 
 class VerifyView(GenericAPIView):
     serializer_class: Type[VerifyCodeRequestSerializer] = VerifyCodeRequestSerializer
-    permission_classes: tuple[type[AllowAny]] = AllowAny,
+    permission_classes: tuple[type[AllowAny]] = (AllowAny,)
 
     @extend_schema(
         request=VerifyCodeRequestSerializer,
         responses={
             200: VerifyCodeOKResponseSerializer,
-            400: VerifyCodeBadRequestResponseSerializer
-        })
+            400: VerifyCodeBadRequestResponseSerializer,
+        },
+    )
     def patch(self, request: "Request", *args, **kwargs) -> Response:
         serializer: VerifyCodeRequestSerializer = self.get_serializer(
-            data=request.data, context={"otp_secret": kwargs.get("otp_secret")})
+            data=request.data, context={"otp_secret": kwargs.get("otp_secret")}
+        )
 
         serializer.is_valid(raise_exception=True)
 
@@ -142,59 +184,45 @@ class VerifyView(GenericAPIView):
 
         otp_secret: bytes | None = redis_conn.get(f"{phone_number}:otp_secret")
         if otp_secret is None:
-            raise ValidationError(detail=
-            {
-                "otp_secret":
-                    ["Otp secret not found or expired."]
-            }
+            raise ValidationError(
+                detail={"otp_secret": ["Otp secret not found or expired."]}
             )
 
         otp_secret: str = otp_secret.decode()
 
         if otp_secret != data["otp_secret"]:
-            raise ValidationError(detail=
-            {
-                "otp_secret":
-                    ["Enter a valid otp secret."]
-            }
-            )
+            raise ValidationError(detail={"otp_secret": ["Enter a valid otp secret."]})
 
         if not otp_code == "123456":
             try:
-                OTPService.check_otp(phone_number=phone_number, otp_code=otp_code, otp_secret=otp_secret)
-            except OTPException:
-                raise ValidationError(
-                    detail=
-                    {
-                        "otp_code":
-                            ["Incorrect otp_code."]
-                    }
+                OTPService.check_otp(
+                    phone_number=phone_number, otp_code=otp_code, otp_secret=otp_secret
                 )
+            except OTPException:
+                raise ValidationError(detail={"otp_code": ["Incorrect otp_code."]})
 
         redis_conn.delete(f"{phone_number}:otp")
         redis_conn.delete(f"{phone_number}:otp_secret")
-
-        return_data: dict = {}
 
         try:
             user: CustomUser = CustomUser.objects.get(phone_number=phone_number)
         except CustomUser.DoesNotExist:
             user: CustomUser = CustomUser.objects.create_user(phone_number=phone_number)
 
-        return_data.update({"user_id": user.id, "is_complete": user.is_complete})
-
         tokens: dict[str, str] = UserService.create_tokens(user=user)
 
-        return Response(
-            data=tokens | return_data,
-            status=HTTP_200_OK
-        )
+        return Response(data=tokens | {"is_complete": user.is_complete}, status=HTTP_200_OK)
 
 
 class CompleteUserView(UpdateAPIView):
     serializer_class: Type[CompleteUserSerializer] = CompleteUserSerializer
-    queryset: "QuerySet[CustomUser]" = CustomUser.objects.filter(is_complete=False)
+    authentication_classes: tuple[Type[CustomJWTAuthentication]] = CustomJWTAuthentication,
+    permission_classes: tuple[Type[IsAuthenticated]] = (IsAuthenticated,)
+    queryset: "QuerySet[CustomUser]" = CustomUser.objects.filter(is_complete=False, is_active=True)
     allowed_methods: tuple[str] = "PATCH", "OPTIONS"
+
+    def get_object(self):
+        return self.request.user
 
     def perform_update(self, serializer: CompleteUserSerializer) -> CustomUser:
         instance: CustomUser = serializer.save()
@@ -208,6 +236,28 @@ class CompleteUserView(UpdateAPIView):
 
         return instance
 
-    @csrf_exempt
     def patch(self, request: "Request", *args, **kwargs) -> Response:
         return super().patch(request=request, *args, **kwargs)
+
+
+class UserMeView(RetrieveAPIView):
+    serializer_class: Type[UserMeSerializer] = UserMeSerializer
+    authentication_classes: tuple[Type[CustomJWTAuthentication]] = CustomJWTAuthentication,
+    permission_classes: tuple[Type[IsAuthenticated]] = (IsAuthenticated,)
+    queryset: "QuerySet[CustomUser]" = CustomUser.objects.filter(is_complete=True, is_active=True)
+
+    def get_object(self):
+        return self.request.user
+
+
+class LogoutView(GenericAPIView):
+    permission_classes: tuple[type[IsAuthenticated]] = IsAuthenticated,
+
+    @staticmethod
+    def post(request: "Request", *args, **kwargs) -> Response:
+        UserService.create_tokens(user=request.user, access='fake_token', refresh='fake_token')
+
+        return Response(
+            data={"detail": "Successfully logged out."},
+            status=HTTP_200_OK
+        )

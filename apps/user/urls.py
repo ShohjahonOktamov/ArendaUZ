@@ -7,7 +7,7 @@ urlpatterns = [
         [
             path("", AuthView.as_view()),
             path("verify/<str:otp_secret>/", VerifyView.as_view()),
-            path("complete/<int:pk>/", CompleteUserView.as_view())
+            path("complete/", CompleteUserView.as_view())
         ]
     ))
 ]

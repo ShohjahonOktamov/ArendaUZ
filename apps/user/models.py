@@ -1,7 +1,9 @@
 from typing import Any
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
-from django.db.models import Model, CharField, ImageField, ManyToManyField, DateField, ForeignKey, BooleanField, CASCADE
+from django.core.validators import MinValueValidator
+from django.db.models import Model, CharField, PositiveSmallIntegerField, ImageField, ManyToManyField, DateField, \
+    ForeignKey, BooleanField, CASCADE
 from phonenumber_field.modelfields import PhoneNumberField
 
 
@@ -34,6 +36,7 @@ class CustomUser(AbstractBaseUser):
     address = CharField(max_length=255, null=True, verbose_name="Address")
     avatar = ImageField(upload_to="avatars/", null=True, verbose_name="Avatar")
     saved_houses = ManyToManyField(to="House", blank=True, verbose_name="Saved Houses")
+    is_active = BooleanField(default=True, verbose_name="Is Active")
     is_complete = BooleanField(default=False, verbose_name="Is Completed")
     created_at = DateField(auto_now_add=True, verbose_name="Created At")
     updated_at = DateField(auto_now=True, verbose_name="Updated At")
@@ -59,5 +62,15 @@ class House(Model):
 
     owner = ForeignKey(to=CustomUser, verbose_name="Owner", related_name="houses", related_query_name="houses",
                        on_delete=CASCADE)
+    name = CharField(max_length=255, verbose_name="Name")
+    image = ImageField(upload_to="houses", verbose_name="Image")
+    price = CharField(max_length=64, verbose_name="Price")
+    currency = CharField(max_length=32, verbose_name="Currency")
+    interval = CharField(max_length=32, verbose_name="Payment Interval")
+    type = CharField(max_length=32, verbose_name="House Type")
+    location = CharField(max_length=128, verbose_name="Location")
+    rooms = PositiveSmallIntegerField(validators=[MinValueValidator(limit_value=1)], verbose_name="Rooms Count")
+    area = PositiveSmallIntegerField(validators=[MinValueValidator(limit_value=10)], verbose_name="Living Area")
+    floors = PositiveSmallIntegerField(validators=[MinValueValidator(limit_value=1)], verbose_name="Floors Count")
     created_at = DateField(auto_now_add=True, verbose_name="Created At")
     updated_at = DateField(auto_now=True, verbose_name="Updated At")
