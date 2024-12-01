@@ -13,21 +13,23 @@ from rest_framework.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_500_INTERNAL_SERVER_ERROR,
 )
+from rest_framework.views import APIView
 
 from .backends import CustomJWTAuthentication
 from .exceptions import OTPException
 from .models import CustomUser
-from .serializers import (
-    AuthRequestSerializer,
-    AuthResponseOKSerializer,
-    AuthResponseBadRequestSerializer,
-    AuthResponseInternalServerErrorSerializer,
-    VerifyCodeRequestSerializer,
-    VerifyCodeOKResponseSerializer,
-    VerifyCodeBadRequestResponseSerializer,
-    CompleteUserSerializer,
-    UserMeSerializer
-)
+from .serializers import (UnauthorizedSerializer,
+                          AuthRequestSerializer,
+                          AuthResponseOKSerializer,
+                          AuthResponseBadRequestSerializer,
+                          AuthResponseInternalServerErrorSerializer,
+                          VerifyCodeRequestSerializer,
+                          VerifyCodeOKResponseSerializer,
+                          VerifyCodeBadRequestResponseSerializer,
+                          CompleteUserSerializer,
+                          UserMeSerializer,
+                          LoginSerializer
+                          )
 from .services import OTPService, UserService
 from .utils import send_sms
 
@@ -62,7 +64,7 @@ class AuthView(GenericAPIView):
         responses={
             HTTP_200_OK: AuthResponseOKSerializer,
             HTTP_400_BAD_REQUEST: AuthResponseBadRequestSerializer,
-            HTTP_500_INTERNAL_SERVER_ERROR: AuthResponseInternalServerErrorSerializer,
+            # HTTP_500_INTERNAL_SERVER_ERROR: AuthResponseInternalServerErrorSerializer,
         },
     )
     def post(self, request: "Request", *args, **kwargs) -> Response:
@@ -108,7 +110,7 @@ class AuthView(GenericAPIView):
                         "sms_sent": False,
                         "detail": "Failed to send otp code.",
                     },
-                    status=HTTP_500_INTERNAL_SERVER_ERROR,
+                    status=HTTP_200_OK,
                 )
             # sign in sms sent
             return Response(
@@ -146,9 +148,9 @@ class AuthView(GenericAPIView):
                     data={
                         "exists": False,
                         "sms_sent": False,
-                        "detail": "Failed to send otp code.",
+                        "detail": "Failed to senotp code.",
                     },
-                    status=HTTP_500_INTERNAL_SERVER_ERROR,
+                    status=HTTP_200_OK,
                 )
             # sign up sms sent
             return Response(
@@ -206,6 +208,10 @@ class VerifyView(GenericAPIView):
 
         try:
             user: CustomUser = CustomUser.objects.get(phone_number=phone_number)
+
+            if not user.is_active:
+                raise ValidationError(detail="Existing User is inactive.")
+
         except CustomUser.DoesNotExist:
             user: CustomUser = CustomUser.objects.create_user(phone_number=phone_number)
 
@@ -236,6 +242,10 @@ class CompleteUserView(UpdateAPIView):
 
         return instance
 
+    @extend_schema(request=CompleteUserSerializer, responses={
+        200: CompleteUserSerializer,
+        401: UnauthorizedSerializer
+    })
     def patch(self, request: "Request", *args, **kwargs) -> Response:
         return super().patch(request=request, *args, **kwargs)
 
@@ -250,7 +260,31 @@ class UserMeView(RetrieveAPIView):
         return self.request.user
 
 
-class LogoutView(GenericAPIView):
+class LoginView(GenericAPIView):
+    queryset: "QuerySet[UserModel]" = CustomUser.objects.filter(is_active=True, is_complete=True)
+    serializer_class: Type[LoginSerializer] = LoginSerializer
+    permission_classes: tuple[type[AllowAny]] = AllowAny,
+
+    def post(self, request: "Request", *args, **kwargs) -> Response:
+        serializer: LoginSerializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data: dict[str, str] = serializer.validated_data
+
+        user: CustomUser = UserService.authenticate(
+            phone_number=data["phone_number"],
+            password=data["password"]
+        )
+
+        tokens: dict[str, str] = UserService.create_tokens(user=user)
+
+        return Response(
+            data=tokens,
+            status=HTTP_200_OK
+        )
+
+
+class LogoutView(APIView):
     permission_classes: tuple[type[IsAuthenticated]] = IsAuthenticated,
 
     @staticmethod

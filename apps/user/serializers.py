@@ -1,7 +1,6 @@
 from secrets import token_urlsafe
 from typing import Type
 
-from django.contrib.auth.password_validation import validate_password
 from drf_spectacular.openapi import OpenApiExample
 from drf_spectacular.utils import extend_schema_serializer
 from phonenumber_field.serializerfields import PhoneNumberField
@@ -326,24 +325,16 @@ class CompleteUserSerializer(ModelSerializer):
 
     first_name = CharField(required=True)
     last_name = CharField(required=True)
-    password = CharField(max_length=128,
-                         required=False, allow_null=True, allow_blank=False, default=None,
-                         validators=[validate_password])
+    password = CharField(max_length=128, required=False, allow_null=True, allow_blank=False, default=None)
 
 
-class CompleteUserUnauthorizedSerializer(Serializer):
+class UnauthorizedSerializer(Serializer):
     detail = CharField(read_only=True)
     code = CharField(read_only=True)
     messages = ListField(read_only=True, max_length=1, child=JSONField(read_only=True, default={
-        "detail": "Given token not valid for any token type",
-        "code": "token_not_valid",
-        "messages": [
-            {
-                "token_class": "AccessToken",
-                "token_type": "access",
-                "message": "Token is invalid or expired"
-            }
-        ]
+        "token_class": "AccessToken",
+        "token_type": "access",
+        "message": "Token is invalid or expired"
     }))
 
 
@@ -353,3 +344,8 @@ class UserMeSerializer(ModelSerializer):
         fields: tuple[
             str] = "id", "first_name", "last_name", "phone_number", \
             "tg_username", "address", "avatar", "created_at", "updated_at"
+
+
+class LoginSerializer(Serializer):
+    phone_number = PhoneNumberField(region="UZ", max_length=13, required=True)
+    password = CharField(required=True, write_only=True)
